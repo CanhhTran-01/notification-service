@@ -5,7 +5,6 @@ import com.project.notificationservice.dto.NotificationEvent;
 import com.project.notificationservice.entity.Notification;
 import com.project.notificationservice.exception.RateLimitingException;
 import com.project.notificationservice.properties.RetryProperties;
-import com.project.notificationservice.service.NotificationPreferenceService;
 import com.project.notificationservice.service.NotificationProcessorService;
 import com.project.notificationservice.service.RateLimitingService;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +20,6 @@ public class ExternalNotificationConsumer {
 
     private final NotificationProcessorService notificationProcessorService;
     private final RateLimitingService rateLimitingService;
-    private final NotificationPreferenceService preferenceService;
     private final RetryProperties retryProperties;
 
     @RabbitListener(queues = RabbitMQConfig.EXTERNAL_NOTIFICATION_QUEUE)
@@ -29,18 +27,6 @@ public class ExternalNotificationConsumer {
 
         for (var channel : event.getChannels()) {
             try {
-                // Double-check preference trước khi xử lý, không tin tưởng external service
-                boolean isEnabled =
-                        preferenceService.isChannelEnabled(event.getRecipient().getUserId(), channel);
-
-                if (!isEnabled) {
-                    log.info(
-                            "Channel {} disabled for recipientId={}, skipping",
-                            channel,
-                            event.getRecipient().getUserId());
-                    continue; // skip channel này, tiếp tục channel khác
-                }
-
                 // Rate-limiting
                 rateLimitingService.rateLimiting(
                         event.getRecipient().getUserId(), channel, event.getEventType(), event.getSource());

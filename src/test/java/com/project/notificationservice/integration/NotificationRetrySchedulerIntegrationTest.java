@@ -56,7 +56,7 @@ public class NotificationRetrySchedulerIntegrationTest extends BaseIntegrationTe
     private Notification build(NotificationStatus status, int retryCount, LocalDateTime nextRetryTime, String eventId) {
         return Notification.builder()
                 .eventId(eventId)
-                .source(ServiceSource.ECOMMERCE_SERVICE)
+                .source(ServiceSource.EDUHUB_SERVICE)
                 .recipientId("user-123")
                 .recipientContact("user@example.com")
                 .channel(Channel.EMAIL)

@@ -6,7 +6,6 @@ import com.project.notificationservice.entity.Notification;
 import com.project.notificationservice.enums.Channel;
 import com.project.notificationservice.exception.RateLimitingException;
 import com.project.notificationservice.properties.RetryProperties;
-import com.project.notificationservice.service.NotificationPreferenceService;
 import com.project.notificationservice.service.NotificationProcessorService;
 import com.project.notificationservice.service.RateLimitingService;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +19,6 @@ import org.springframework.stereotype.Component;
 public class InAppNotificationConsumer {
 
     private final NotificationProcessorService notificationProcessorService;
-    private final NotificationPreferenceService preferenceService;
     private final RateLimitingService rateLimitingService;
     private final RetryProperties retryProperties;
 
@@ -28,18 +26,6 @@ public class InAppNotificationConsumer {
     public void consume(NotificationEvent event) {
 
         try {
-            // Check preference — user có tắt IN_APP không?
-            boolean isEnabled =
-                    preferenceService.isChannelEnabled(event.getRecipient().getUserId(), Channel.IN_APP);
-
-            if (!isEnabled) {
-                log.info(
-                        "Channel {} disabled for recipientId={}, skipping",
-                        Channel.IN_APP,
-                        event.getRecipient().getUserId());
-                return;
-            }
-
             // Rate-limiting
             rateLimitingService.rateLimiting(
                     event.getRecipient().getUserId(), Channel.IN_APP, event.getEventType(), event.getSource());

@@ -37,19 +37,19 @@ public class NotificationIdempotencyIntegrationTest extends BaseIntegrationTest 
         long before = notificationRepository.count();
 
         notificationRepository.saveAndFlush(build("event-002", Channel.EMAIL));
-        notificationRepository.saveAndFlush(build("event-002", Channel.SMS));
+        notificationRepository.saveAndFlush(build("event-002", Channel.PUSH));
 
         assertThat(notificationRepository.count()).isEqualTo(before + 2);
         assertThat(notificationRepository.existsByEventIdAndChannel("event-002", Channel.EMAIL))
                 .isTrue();
-        assertThat(notificationRepository.existsByEventIdAndChannel("event-002", Channel.SMS))
+        assertThat(notificationRepository.existsByEventIdAndChannel("event-002", Channel.PUSH))
                 .isTrue();
     }
 
     private Notification build(String eventId, Channel channel) {
         return Notification.builder()
                 .eventId(eventId)
-                .source(ServiceSource.ECOMMERCE_SERVICE)
+                .source(ServiceSource.EDUHUB_SERVICE)
                 .recipientId("user-123")
                 .recipientContact("contact")
                 .channel(channel)

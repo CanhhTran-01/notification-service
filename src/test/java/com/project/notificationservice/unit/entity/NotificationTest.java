@@ -23,7 +23,7 @@ public class NotificationTest {
     @BeforeEach
     void setUp() {
         notification = Notification.builder()
-                .source(ServiceSource.CHAT_SERVICE)
+                .source(ServiceSource.EDUHUB_SERVICE)
                 .recipientId("user-123")
                 .recipientContact("user@example.com")
                 .channel(Channel.EMAIL)

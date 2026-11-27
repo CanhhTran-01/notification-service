@@ -57,7 +57,7 @@ public class UserNotificationServiceImplTest {
                 .recipientContact(RECIPIENT_ID)
                 .channel(Channel.IN_APP)
                 .eventType(EventType.ORDER_CONFIRMED)
-                .source(ServiceSource.ECOMMERCE_SERVICE)
+                .source(ServiceSource.EDUHUB_SERVICE)
                 .eventId("event-001")
                 .status(NotificationStatus.SENT)
                 .isRead(false)

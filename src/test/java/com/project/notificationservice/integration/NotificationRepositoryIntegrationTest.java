@@ -48,7 +48,7 @@ public class NotificationRepositoryIntegrationTest extends BaseIntegrationTest {
         long before = notificationRepository.count();
 
         notificationRepository.saveAndFlush(build(Channel.EMAIL));
-        notificationRepository.saveAndFlush(build(Channel.SMS));
+        notificationRepository.saveAndFlush(build(Channel.PUSH));
 
         assertThat(notificationRepository.count()).isEqualTo(before + 2);
     }
@@ -56,7 +56,7 @@ public class NotificationRepositoryIntegrationTest extends BaseIntegrationTest {
     private Notification build(Channel channel) {
         return Notification.builder()
                 .eventId("event-001")
-                .source(ServiceSource.ECOMMERCE_SERVICE)
+                .source(ServiceSource.EDUHUB_SERVICE)
                 .recipientId("user-123")
                 .recipientContact("user@example.com")
                 .channel(channel)

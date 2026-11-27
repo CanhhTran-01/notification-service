@@ -56,10 +56,6 @@ app:
         max-count: 5
         window-minutes: 60
         min-interval-seconds: 60
-      sms:
-        max-count: 3
-        window-minutes: 60
-        min-interval-seconds: 30
       push:
         max-count: 10
         window-minutes: 60

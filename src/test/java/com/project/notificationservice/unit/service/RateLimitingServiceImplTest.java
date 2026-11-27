@@ -45,7 +45,7 @@ public class RateLimitingServiceImplTest {
     private static final String RECIPIENT_ID = "user-123";
     private static final Channel CHANNEL = Channel.EMAIL;
     private static final EventType EVENT_TYPE = EventType.ORDER_CONFIRMED;
-    private static final ServiceSource SOURCE = ServiceSource.ECOMMERCE_SERVICE;
+    private static final ServiceSource SOURCE = ServiceSource.EDUHUB_SERVICE;
 
     RateLimitProperties.ChannelLimit emailLimit = new RateLimitProperties.ChannelLimit();
 

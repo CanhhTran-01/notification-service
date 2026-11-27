@@ -24,7 +24,7 @@ public class NotificationPublisherController {
     @PostMapping("/notifications/publish-email")
     public ResponseEntity<?> publishEmail(@RequestBody @Valid NotificationEvent event) {
         // validate tại tầng controller trước khi publish message cho broker
-        rabbitNotificationPublisher.publish(event); // EMAIL-PUSH-SMS
+        rabbitNotificationPublisher.publish(event); // EMAIL-PUSH
         return ResponseEntity.accepted().body(ApiResponse.success("Published successfully"));
     }
 

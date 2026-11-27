@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class NotificationProcessorServiceImpl implements NotificationProcessorService {
-
     private final Map<Channel, NotificationSender> senderMap;
     private final NotificationRepository notificationRepository;
     private final NotificationLogHelper logHelper;
@@ -42,16 +41,16 @@ public class NotificationProcessorServiceImpl implements NotificationProcessorSe
         else sendExternal(notification);
     }
 
-    // EMAIL, PUSH, SMS - with @Async
-    @Async("notificationExecutor")
-    @Override
-    public void sendExternal(Notification notification) {
-        processSending(notification);
-    }
-
     // IN_APP - no @Async
     @Override
     public void sendInApp(Notification notification) {
+        processSending(notification);
+    }
+
+    // EMAIL, PUSH - with @Async
+    @Async("notificationExecutor")
+    @Override
+    public void sendExternal(Notification notification) {
         processSending(notification);
     }
 

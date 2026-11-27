@@ -1,7 +1,6 @@
 package com.project.notificationservice.controller;
 
 import com.project.notificationservice.dto.ApiResponse;
-import com.project.notificationservice.service.NotificationPreferenceService;
 import com.project.notificationservice.service.UserNotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -15,37 +14,6 @@ import org.springframework.web.bind.annotation.*;
 public class UserNotificationController {
 
     private final UserNotificationService userNotificationService;
-    private final NotificationPreferenceService preferenceService;
-
-    // user lấy ra toàn bộ channels
-    // Hiện tại tin tưởng client truyền recipientId — có rủi ro IDOR,
-    // chấp nhận tạm thời cho scope demo project
-    @GetMapping("/preferences/{recipientId}/all-channels")
-    public ResponseEntity<?> getAllChannels(@PathVariable String recipientId) {
-
-        var apiResponse = ApiResponse.success(preferenceService.getAllChannels(recipientId));
-        return ResponseEntity.ok(apiResponse);
-    }
-
-    // user lấy ra các channels đang active
-    // Hiện tại tin tưởng client truyền recipientId — có rủi ro IDOR,
-    // chấp nhận tạm thời cho scope demo project
-    @GetMapping("/preferences/{recipientId}/active-channels")
-    public ResponseEntity<?> getActiveChannels(@PathVariable String recipientId) {
-
-        var apiResponse = ApiResponse.success(preferenceService.getActiveChannels(recipientId));
-        return ResponseEntity.ok(apiResponse);
-    }
-
-    // user click để turn on/off channel
-    // Hiện tại tin tưởng client truyền recipientId — có rủi ro IDOR,
-    // chấp nhận tạm thời cho scope demo project
-    @PutMapping("/preferences/{recipientId}/{channel}")
-    public ResponseEntity<?> updateChannelPreference(@PathVariable String recipientId, @PathVariable String channel) {
-
-        preferenceService.updateChannelPreference(recipientId, channel);
-        return ResponseEntity.noContent().build();
-    }
 
     // user query lịch sử notification (luôn cho kênh IN_APP)
     // Hiện tại tin tưởng client truyền recipientId — có rủi ro IDOR,

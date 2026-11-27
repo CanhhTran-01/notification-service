@@ -31,7 +31,7 @@ public class RabbitNotificationPublisher {
                 .filter(channel -> channel != Channel.IN_APP)
                 .collect(Collectors.toSet());
 
-        // EMAIL-SMS-PUSH
+        // EMAIL-PUSH
         if (!externalChannels.isEmpty()) {
             publish(event.toBuilder().channels(externalChannels).build());
         }
@@ -43,7 +43,7 @@ public class RabbitNotificationPublisher {
     }
 
     public void publish(NotificationEvent event) {
-        // EMAIL-SMS-PUSH
+        // EMAIL-PUSH
         send(event, RabbitMQConfig.EXTERNAL_NOTIFICATION_EXCHANGE, RabbitMQConfig.EXTERNAL_NOTIFICATION_ROUTING_KEY);
     }
 

@@ -14,7 +14,6 @@ import com.project.notificationservice.enums.ServiceSource;
 import com.project.notificationservice.exception.ErrorCode;
 import com.project.notificationservice.exception.RateLimitingException;
 import com.project.notificationservice.properties.RetryProperties;
-import com.project.notificationservice.service.NotificationPreferenceService;
 import com.project.notificationservice.service.NotificationProcessorService;
 import com.project.notificationservice.service.RateLimitingService;
 import java.util.Map;
@@ -41,9 +40,6 @@ public class ExternalNotificationConsumerTest {
     private RateLimitingService rateLimitingService;
 
     @Mock
-    private NotificationPreferenceService preferenceService;
-
-    @Mock
     private RetryProperties retryProperties;
 
     @InjectMocks
@@ -56,16 +52,15 @@ public class ExternalNotificationConsumerTest {
         Recipient recipient = Recipient.builder()
                 .userId("user-123")
                 .email("user@example.com")
-                .phone("+84901234567")
                 .deviceToken("device-token-abc")
                 .build();
 
         event = NotificationEvent.builder()
                 .eventId("event-001")
                 .eventType(EventType.ORDER_CONFIRMED)
-                .source(ServiceSource.ECOMMERCE_SERVICE)
+                .source(ServiceSource.EDUHUB_SERVICE)
                 .recipient(recipient)
-                .channels(Set.of(Channel.EMAIL, Channel.SMS))
+                .channels(Set.of(Channel.EMAIL, Channel.PUSH))
                 .payload(Map.of("orderId", "ORD-123", "amount", 500000))
                 .build();
 
@@ -73,15 +68,11 @@ public class ExternalNotificationConsumerTest {
     }
 
     // =====================================================
-    // 1. Happy path - tất cả channel được bật
+    // 1. Happy path - xử lý các channel do service gọi chỉ định
     // =====================================================
     @Test
-    @DisplayName("1. should process all enabled channels successfully")
-    void should_processAllEnabledChannels() {
-        // given
-        when(preferenceService.isChannelEnabled("user-123", Channel.EMAIL)).thenReturn(true);
-        when(preferenceService.isChannelEnabled("user-123", Channel.SMS)).thenReturn(true);
-
+    @DisplayName("1. should process all requested channels successfully")
+    void should_processAllRequestedChannels() {
         // when
         consumer.consume(event);
 
@@ -91,14 +82,14 @@ public class ExternalNotificationConsumerTest {
                         eq("user-123"),
                         any(Channel.class),
                         eq(EventType.ORDER_CONFIRMED),
-                        eq(ServiceSource.ECOMMERCE_SERVICE));
+                        eq(ServiceSource.EDUHUB_SERVICE));
 
         ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
         verify(notificationProcessorService, times(2)).sendExternal(captor.capture());
 
         assertThat(captor.getAllValues())
                 .extracting(Notification::getChannel)
-                .containsExactlyInAnyOrder(Channel.EMAIL, Channel.SMS);
+                .containsExactlyInAnyOrder(Channel.EMAIL, Channel.PUSH);
 
         // kiểm tra build notification đúng
         Notification emailNoti = captor.getAllValues().stream()
@@ -110,54 +101,24 @@ public class ExternalNotificationConsumerTest {
         assertThat(emailNoti.getRecipientId()).isEqualTo("user-123");
         assertThat(emailNoti.getRecipientContact()).isEqualTo("user@example.com");
         assertThat(emailNoti.getMaxRetries()).isEqualTo(3);
-        assertThat(emailNoti.getSource()).isEqualTo(ServiceSource.ECOMMERCE_SERVICE);
+        assertThat(emailNoti.getSource()).isEqualTo(ServiceSource.EDUHUB_SERVICE);
         assertThat(emailNoti.getEventType()).isEqualTo(EventType.ORDER_CONFIRMED);
     }
 
     // =====================================================
-    // 2. Skip channel bị tắt preference
+    // 2. Rate limit 1 channel, skip channel đó, tiếp tục channel khác
     // =====================================================
     @Test
-    @DisplayName("2. should skip disabled channel and continue with other channels")
-    void should_skipDisabledChannel() {
-        // given
-        when(preferenceService.isChannelEnabled("user-123", Channel.EMAIL)).thenReturn(false); // tắt
-        when(preferenceService.isChannelEnabled("user-123", Channel.SMS)).thenReturn(true);
-
-        // when
-        consumer.consume(event);
-
-        // then
-        // EMAIL bị skip, không gọi rateLimit + sendExternal
-        verify(rateLimitingService, never()).rateLimiting(eq("user-123"), eq(Channel.EMAIL), any(), any());
-
-        // SMS vẫn được xử lý
-        verify(rateLimitingService, times(1)).rateLimiting(eq("user-123"), eq(Channel.SMS), any(), any());
-
-        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
-        verify(notificationProcessorService, times(1)).sendExternal(captor.capture());
-
-        assertThat(captor.getValue().getChannel()).isEqualTo(Channel.SMS);
-        assertThat(captor.getValue().getRecipientContact()).isEqualTo("+84901234567");
-    }
-
-    // =====================================================
-    // 3. Rate limit 1 channel, skip channel đó, tiếp tục channel khác
-    // =====================================================
-    @Test
-    @DisplayName("3. should skip channel when rate limited and continue with other channels")
+    @DisplayName("2. should skip channel when rate limited and continue with other channels")
     void should_skipRateLimitedChannel_and_continue() {
         // given
-        when(preferenceService.isChannelEnabled(anyString(), any(Channel.class)))
-                .thenReturn(true);
-
         // EMAIL bị rate limit
         doThrow(new RateLimitingException(ErrorCode.MESSAGE_LIMIT_EXCEEDED))
                 .when(rateLimitingService)
                 .rateLimiting(eq("user-123"), eq(Channel.EMAIL), any(), any());
 
-        // SMS bình thường
-        doNothing().when(rateLimitingService).rateLimiting(eq("user-123"), eq(Channel.SMS), any(), any());
+        // PUSH bình thường
+        doNothing().when(rateLimitingService).rateLimiting(eq("user-123"), eq(Channel.PUSH), any(), any());
 
         // when
         consumer.consume(event);
@@ -167,19 +128,16 @@ public class ExternalNotificationConsumerTest {
 
         ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
         verify(notificationProcessorService).sendExternal(captor.capture());
-        assertThat(captor.getValue().getChannel()).isEqualTo(Channel.SMS);
+        assertThat(captor.getValue().getChannel()).isEqualTo(Channel.PUSH);
     }
 
     // =====================================================
-    // 4. Exception khác, reject message (vào DLQ)
+    // 3. Exception khác, reject message (vào DLQ)
     // =====================================================
     @Test
-    @DisplayName("4. should reject message to DLQ when unexpected exception occurs")
+    @DisplayName("3. should reject message to DLQ when unexpected exception occurs")
     void should_rejectMessage_when_unexpectedException() {
         // given
-        when(preferenceService.isChannelEnabled(anyString(), any(Channel.class)))
-                .thenReturn(true);
-
         doNothing().when(rateLimitingService).rateLimiting(any(), any(), any(), any());
 
         // Giả lập lỗi khi send
@@ -195,28 +153,10 @@ public class ExternalNotificationConsumerTest {
     }
 
     // =====================================================
-    // 5. Tất cả channel đều bị tắt
-    // =====================================================
-    @Test
-    @DisplayName("5. should do nothing when all channels are disabled")
-    void should_doNothing_when_allChannelsDisabled() {
-        // given
-        when(preferenceService.isChannelEnabled(anyString(), any(Channel.class)))
-                .thenReturn(false);
-
-        // when
-        consumer.consume(event);
-
-        // then
-        verify(rateLimitingService, never()).rateLimiting(any(), any(), any(), any());
-        verify(notificationProcessorService, never()).sendExternal(any());
-    }
-
-    // =====================================================
-    // 6. Kiểm tra mapping contact theo channel
+    // 4. Kiểm tra mapping contact theo channel
     // =====================================================
     @Nested
-    @DisplayName("6. Contact mapping by channel")
+    @DisplayName("4. Contact mapping by channel")
     class ContactMappingTests {
 
         @Test
@@ -224,18 +164,15 @@ public class ExternalNotificationConsumerTest {
         void should_mapCorrectContact() {
             // given
             event = event.toBuilder()
-                    .channels(Set.of(Channel.EMAIL, Channel.SMS, Channel.PUSH, Channel.IN_APP))
+                    .channels(Set.of(Channel.EMAIL, Channel.PUSH, Channel.IN_APP))
                     .build();
-
-            when(preferenceService.isChannelEnabled(anyString(), any(Channel.class)))
-                    .thenReturn(true);
 
             // when
             consumer.consume(event);
 
             // then
             ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
-            verify(notificationProcessorService, times(4)).sendExternal(captor.capture());
+            verify(notificationProcessorService, times(3)).sendExternal(captor.capture());
 
             Map<Channel, String> contactMap = captor.getAllValues().stream()
                     .collect(java.util.stream.Collectors.toMap(
@@ -243,22 +180,19 @@ public class ExternalNotificationConsumerTest {
 
             assertThat(contactMap)
                     .containsEntry(Channel.EMAIL, "user@example.com")
-                    .containsEntry(Channel.SMS, "+84901234567")
                     .containsEntry(Channel.PUSH, "device-token-abc")
                     .containsEntry(Channel.IN_APP, "user-123");
         }
     }
 
     // =====================================================
-    // 7. Chỉ có 1 channel
+    // 5. Chỉ có 1 channel
     // =====================================================
     @Test
-    @DisplayName("7. should process single channel event correctly")
+    @DisplayName("5. should process single channel event correctly")
     void should_processSingleChannel() {
         // given
         event = event.toBuilder().channels(Set.of(Channel.EMAIL)).build();
-
-        when(preferenceService.isChannelEnabled("user-123", Channel.EMAIL)).thenReturn(true);
 
         // when
         consumer.consume(event);
