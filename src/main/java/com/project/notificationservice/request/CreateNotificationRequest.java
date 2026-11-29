@@ -1,4 +1,4 @@
-package com.project.notificationservice.dto;
+package com.project.notificationservice.request;
 
 import com.project.notificationservice.enums.Channel;
 import com.project.notificationservice.enums.EventType;

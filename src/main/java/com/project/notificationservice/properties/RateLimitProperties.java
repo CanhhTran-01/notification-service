@@ -11,9 +11,7 @@ import org.springframework.stereotype.Component;
 @Data
 @Component
 public class RateLimitProperties {
-
     private Map<String, ChannelLimit> limits;
-
     private DeadlockRetry deadlockRetry;
 
     @Setter

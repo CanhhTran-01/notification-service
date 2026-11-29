@@ -11,14 +11,13 @@ import org.springframework.stereotype.Component;
 public class PushNotificationSender implements NotificationSender {
 
     @Override
-    public void send(Notification notification) {
-
-        // TODO: integrate with FCM (Firebase)
-        log.info("send PUSH to {} with PAYLOAD {}", notification.getRecipientContact(), notification.getPayload());
+    public Channel getChannel() {
+        return Channel.PUSH;
     }
 
     @Override
-    public Channel getChannel() {
-        return Channel.PUSH;
+    public void send(Notification notification) {
+        // TODO: integrate with FCM (Firebase)
+        log.info("send PUSH to {} with PAYLOAD {}", notification.getRecipientContact(), notification.getPayload());
     }
 }

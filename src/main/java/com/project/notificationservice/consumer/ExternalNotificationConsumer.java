@@ -1,8 +1,8 @@
 package com.project.notificationservice.consumer;
 
 import com.project.notificationservice.config.RabbitMQConfig;
-import com.project.notificationservice.dto.NotificationEvent;
 import com.project.notificationservice.entity.Notification;
+import com.project.notificationservice.event.NotificationEvent;
 import com.project.notificationservice.exception.RateLimitingException;
 import com.project.notificationservice.properties.RetryProperties;
 import com.project.notificationservice.service.NotificationProcessorService;
@@ -17,21 +17,18 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @RequiredArgsConstructor
 public class ExternalNotificationConsumer {
-
     private final NotificationProcessorService notificationProcessorService;
     private final RateLimitingService rateLimitingService;
     private final RetryProperties retryProperties;
 
     @RabbitListener(queues = RabbitMQConfig.EXTERNAL_NOTIFICATION_QUEUE)
     public void consume(NotificationEvent event) {
-
         for (var channel : event.getChannels()) {
             try {
-                // Rate-limiting
+                // 1. Rate-limiting
                 rateLimitingService.rateLimiting(
                         event.getRecipient().getUserId(), channel, event.getEventType(), event.getSource());
-
-                // Build notification
+                // 2. Build notification
                 Notification notification = Notification.builder()
                         .eventId(event.getEventId())
                         .source(event.getSource())
@@ -42,12 +39,9 @@ public class ExternalNotificationConsumer {
                         .payload(event.getPayload())
                         .maxRetries(retryProperties.getMaxRetries())
                         .build();
-
-                // send
+                // 3. Send
                 notificationProcessorService.sendExternal(notification);
-
             } catch (RateLimitingException exception) {
-
                 // Không trace bất kì message nào rơi vào đây, chỉ log
                 log.warn(
                         "Rate limit triggered: recipientId={}, channel={}, eventId={}, cause={}",
@@ -55,18 +49,15 @@ public class ExternalNotificationConsumer {
                         channel,
                         event.getEventId(),
                         exception.getMessage());
-
             } catch (Exception exception) {
-
-                // 1 channel lỗi -> dừng ngay việc gửi, ném tin sang DLQ để retry
+                // 1 channel lỗi, dừng ngay việc gửi, ném tin sang DLQ để retry
                 // idempotecy(eventId + channel) giúp không gửi lại tin ở channel đã gửi rồi khi replay/retry
                 log.error(
                         "Invalid data: channel={}, eventId={}, error={}",
                         channel,
                         event.getEventId(),
                         exception.getMessage());
-
-                throw new AmqpRejectAndDontRequeueException(exception); // → DLQ -> retry manually
+                throw new AmqpRejectAndDontRequeueException(exception); // route sang DLQ
             }
         }
     }

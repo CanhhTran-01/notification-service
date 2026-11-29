@@ -1,4 +1,4 @@
-package com.project.notificationservice.dto;
+package com.project.notificationservice.request;
 
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;

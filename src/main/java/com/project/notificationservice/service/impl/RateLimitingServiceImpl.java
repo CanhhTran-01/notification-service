@@ -26,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Slf4j
 public class RateLimitingServiceImpl implements RateLimitingService {
-
     private final RateLimitingRepository rateLimitingRepository;
     private final RateLimitProperties rateLimitProperties;
 
@@ -40,7 +39,6 @@ public class RateLimitingServiceImpl implements RateLimitingService {
                             multiplierExpression = "#{@rateLimitProperties.deadlockRetry.multiplier}"))
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void rateLimiting(String recipientId, Channel channel, EventType eventType, ServiceSource source) {
-
         // layer 1: recipient + channel + eventType
         limitByPattern(recipientId, channel, eventType, ServiceSource.GLOBAL);
 
@@ -52,13 +50,11 @@ public class RateLimitingServiceImpl implements RateLimitingService {
     }
 
     private void limitByPattern(String recipientId, Channel channel, EventType eventType, ServiceSource source) {
-
         // lấy ra values từ YAML file và check
         var limitsMap = rateLimitProperties.getLimits();
         if (limitsMap == null
                 || limitsMap.isEmpty()
                 || !limitsMap.containsKey(channel.name().toLowerCase())) {
-
             log.info("No rate limit config for channel={}", channel);
             return; // Không cấu hình pattern này thì không chặn
         }
@@ -74,7 +70,6 @@ public class RateLimitingServiceImpl implements RateLimitingService {
                 .orElse(null); // không tìm thấy record
 
         if (record == null) {
-
             // chưa có record -> tạo mới với sendCount = 1
             try {
                 RateLimiting newRecord = RateLimiting.builder()
@@ -85,22 +80,16 @@ public class RateLimitingServiceImpl implements RateLimitingService {
                         .windowEnd(now.plusMinutes(config.getWindowMinutes())) // end = now + window-minutes
                         .lastSendAt(now)
                         .build();
-
                 // saveAndFlush(): đồng bộ hóa Persistence Context -> catch exception
                 rateLimitingRepository.saveAndFlush(newRecord);
-
             } catch (DataIntegrityViolationException exception) {
-
                 // handling concurrency: thread khác nhanh chân insert trước -> load lại record để xử lý
                 record = rateLimitingRepository
                         .findByRecipientIdAndChannelAndEventTypeAndSource(recipientId, channel, eventType, source)
                         .orElseThrow(() -> new RateLimitingException(ErrorCode.SYSTEM_BUSY));
-
                 processExistingRecord(record, now, config); // đã có record -> check + update
             }
-
         } else {
-
             // đã có record -> check + update
             processExistingRecord(record, now, config);
         }
@@ -108,21 +97,16 @@ public class RateLimitingServiceImpl implements RateLimitingService {
 
     private void processExistingRecord(
             RateLimiting record, LocalDateTime now, RateLimitProperties.ChannelLimit config) {
-
         // luật giãn cách: lần sau phải cách lần trước ít nhất X seconds
         if (config.getMinIntervalSeconds() > 0) {
-
             long secondSinceLastSend =
                     Duration.between(record.getLastSendAt(), now).toSeconds();
-
             if (secondSinceLastSend < config.getMinIntervalSeconds()) {
-
                 log.warn(
                         "Request too frequent: recipientId={}, channel={}, secondsSinceLastSend={}",
                         record.getRecipientId(),
                         record.getChannel(),
                         secondSinceLastSend);
-
                 throw new RateLimitingException(ErrorCode.REQUEST_TOO_FREQUENT);
             }
         }
@@ -131,13 +115,11 @@ public class RateLimitingServiceImpl implements RateLimitingService {
         if (now.isAfter(record.getWindowEnd())) {
             // hết chu kì, reset window duration
             record.resetWindow(now.plusMinutes(config.getWindowMinutes()));
-
         } else {
             // còn chu kì, check send_count
             if (record.getSendCount() >= config.getMaxCount()) {
                 throw new RateLimitingException(ErrorCode.MESSAGE_LIMIT_EXCEEDED);
             }
-
             record.recordSend();
         }
     }
@@ -150,7 +132,6 @@ public class RateLimitingServiceImpl implements RateLimitingService {
             Channel channel,
             EventType eventType,
             ServiceSource source) {
-
         log.error(
                 "Rate-limiting failed after max retry attempts due to deadlock: recipientId={}, channel={}, eventType={}, source={}, error={}",
                 recipientId,
@@ -158,7 +139,6 @@ public class RateLimitingServiceImpl implements RateLimitingService {
                 eventType,
                 source,
                 exception.getMessage());
-
         throw new RateLimitingException(ErrorCode.SYSTEM_BUSY);
     }
 
@@ -166,12 +146,10 @@ public class RateLimitingServiceImpl implements RateLimitingService {
     @Recover
     public void recoverGeneric(
             Throwable throwable, String recipientId, Channel channel, EventType eventType, ServiceSource source) {
-
         // exception được ném lại chính xác như bản chất của nó, không bị ExhaustedRetryException che mất
         if (throwable instanceof RuntimeException runtimeException) {
             throw runtimeException;
         }
-
         throw new RuntimeException(throwable);
     }
 }

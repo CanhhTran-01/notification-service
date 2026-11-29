@@ -1,4 +1,4 @@
-package com.project.notificationservice.dto;
+package com.project.notificationservice.response;
 
 import java.time.LocalDateTime;
 import java.util.UUID;

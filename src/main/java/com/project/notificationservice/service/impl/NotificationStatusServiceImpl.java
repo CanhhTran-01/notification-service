@@ -1,11 +1,14 @@
 package com.project.notificationservice.service.impl;
 
 import com.project.notificationservice.entity.Notification;
+import com.project.notificationservice.enums.Channel;
+import com.project.notificationservice.event.InAppNotificationSentEvent;
 import com.project.notificationservice.properties.RetryProperties;
 import com.project.notificationservice.repository.NotificationRepository;
 import com.project.notificationservice.service.NotificationStatusService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,9 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Slf4j
 public class NotificationStatusServiceImpl implements NotificationStatusService {
-
     private final NotificationRepository notificationRepository;
     private final RetryProperties retryProperties;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -29,6 +32,9 @@ public class NotificationStatusServiceImpl implements NotificationStatusService 
     public void markAsSent(Notification notification) {
         notification.markAsSent(); // PROCESSING ---> SENT
         notificationRepository.save(notification);
+        if (notification.getChannel() == Channel.IN_APP) {
+            eventPublisher.publishEvent(new InAppNotificationSentEvent(notification));
+        }
     }
 
     @Override

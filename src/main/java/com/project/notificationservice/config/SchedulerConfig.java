@@ -9,18 +9,15 @@ import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 
 @Configuration
 public class SchedulerConfig implements SchedulingConfigurer {
-
     @Value("${app.scheduling.pool-size:5}") // mặc định cấp 5 luồng
     private int poolSize;
 
     @Bean
     public ThreadPoolTaskScheduler taskScheduler() {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
-
         scheduler.setPoolSize(poolSize);
         scheduler.setThreadNamePrefix("app-scheduler-");
         scheduler.initialize();
-
         return scheduler;
     }
 

@@ -12,7 +12,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 // auto convert JSON từ Page -> PageModel ổn định
 @EnableSpringDataWebSupport(pageSerializationMode = EnableSpringDataWebSupport.PageSerializationMode.VIA_DTO)
 public class NotificationserviceApplication {
-
     public static void main(String[] args) {
         SpringApplication.run(NotificationserviceApplication.class, args);
     }

@@ -13,7 +13,6 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class RabbitMQConfig {
-
     public static final String EXTERNAL_NOTIFICATION_QUEUE = "notification.external.queue";
     public static final String EXTERNAL_NOTIFICATION_EXCHANGE = "notification.external.exchange";
     public static final String EXTERNAL_NOTIFICATION_ROUTING_KEY = "notification.external.routing.key";
@@ -106,9 +105,18 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(deadLetterQueue).to(deadLetterExchange).with(DLQ_ROUTING_KEY);
     }
 
-    // Cấu hình RabbitMQ sử dụng JSON để gửi và nhận message
-    // (Giúp dễ đọc data trên RabbitMQ Management UI và giao tiếp tốt với các service khác)
-    @Bean
+    @Bean // Concurrency config cho IN_APP listener
+    public SimpleRabbitListenerContainerFactory inAppListenerContainerFactory(
+            ConnectionFactory connectionFactory, MessageConverter messageConverter) {
+        SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
+        factory.setConnectionFactory(connectionFactory);
+        factory.setMessageConverter(messageConverter);
+        factory.setConcurrentConsumers(inAppConcurrentConsumers);
+        factory.setMaxConcurrentConsumers(inAppMaxConcurrentConsumers);
+        return factory;
+    }
+
+    @Bean // Cấu hình RabbitMQ sử dụng JSON để gửi và nhận message
     public MessageConverter messageConverter() {
         return new Jackson2JsonMessageConverter();
     }
@@ -118,18 +126,5 @@ public class RabbitMQConfig {
         RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
         rabbitTemplate.setMessageConverter(messageConverter());
         return rabbitTemplate;
-    }
-
-    // Concurrency config cho IN_APP listener
-    @Bean
-    public SimpleRabbitListenerContainerFactory inAppListenerContainerFactory(
-            ConnectionFactory connectionFactory, MessageConverter messageConverter) {
-
-        SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
-        factory.setConnectionFactory(connectionFactory);
-        factory.setMessageConverter(messageConverter);
-        factory.setConcurrentConsumers(inAppConcurrentConsumers);
-        factory.setMaxConcurrentConsumers(inAppMaxConcurrentConsumers);
-        return factory;
     }
 }

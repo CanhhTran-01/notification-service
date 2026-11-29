@@ -11,53 +11,44 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @Service
 @Slf4j
 public class SseEmitterServiceImpl implements SseEmitterService {
-
-    // scope hiện tại: chỉ cho phép 1 tab nhận IN_APP notification tại 1 thời điểm cho mỗi recipientId
-    // Lưu các kết nối user theo recipientId: Key = recipientId, Value = SseEmitter
-    // nếu cần multi-device support -> Map<String, List<SseEmitter>>
     private final Map<String, SseEmitter> emitters = new ConcurrentHashMap<>();
+
+    // TODO: scope hiện tại: chỉ cho phép 1 tab nhận IN_APP notification tại 1 thời điểm cho mỗi recipientId.
+    //  Lưu các kết nối user theo recipientId: Key = recipientId, Value = SseEmitter.
+    //  nếu cần multi-device support -> Map<String, List<SseEmitter>>.
 
     private SseEmitter createEmitter(String recipientId) {
         SseEmitter emitter = new SseEmitter(0L); // timeout vô hạn - kết nối vĩnh viễn cho đến khi đóng
-
         // TODO: Dùng emitters.remove(key, value) hay emitters.remove(key) ?
-
-        // khi kết nối đóng hoàn toàn
         emitter.onCompletion(() -> {
             emitters.remove(recipientId);
             log.info("SSE connection closed (completed) for recipientId={}", recipientId);
+            // khi kết nối đóng hoàn toàn
         });
-
-        // khi kết nối quá time cho phép
         emitter.onTimeout(() -> {
             emitters.remove(recipientId);
             log.info("SSE connection timed out for recipientId={}", recipientId);
+            // khi kết nối quá time cho phép
         });
-
-        // khi có lỗi: mạng đứt, lỗi I/O khi truyền,...
         emitter.onError((e) -> {
             emitters.remove(recipientId);
             log.warn("SSE connection error for recipientId={}: {}", recipientId, e.getMessage());
+            // khi có lỗi: mạng đứt, lỗi I/O khi truyền,...
         });
-
         return emitter;
     }
 
     @Override
     public SseEmitter subscribe(String recipientId) {
-
         // checking
         SseEmitter oldEmitter = emitters.get(recipientId); // tồn tại -> overwrite gây ra emitter "zombie"
         if (oldEmitter != null) {
             oldEmitter.complete(); // đóng kết nối cũ trước khi thay bằng cái mới
         }
-
         // khởi tạo và cấu hình Emitter mới
         SseEmitter emitter = createEmitter(recipientId);
-
         emitters.put(recipientId, emitter);
         log.info("New SSE connection established for recipientId={}", recipientId);
-
         return emitter;
     }
 
@@ -75,7 +66,6 @@ public class SseEmitterServiceImpl implements SseEmitterService {
         synchronized (emitter) {
             try {
                 emitter.send(SseEmitter.event().name("notification").data(payload));
-
             } catch (IOException e) {
                 log.warn("Failed to send SSE to recipientId={}: {}", recipientId, e.getMessage());
                 emitters.remove(recipientId);
@@ -92,7 +82,6 @@ public class SseEmitterServiceImpl implements SseEmitterService {
                 try {
                     entry.getValue().send(SseEmitter.event().name("ping").data("keep-alive"));
                     log.debug("Heartbeat sent to recipientId={}", entry.getKey());
-
                 } catch (IOException e) {
                     log.debug(
                             "Heartbeat failed, removing dead connection: recipientId={}, error={}",

@@ -1,8 +1,8 @@
 package com.project.notificationservice.publisher;
 
 import com.project.notificationservice.config.RabbitMQConfig;
-import com.project.notificationservice.dto.NotificationEvent;
 import com.project.notificationservice.enums.Channel;
+import com.project.notificationservice.event.NotificationEvent;
 import com.project.notificationservice.exception.BaseException;
 import com.project.notificationservice.exception.ErrorCode;
 import java.util.Set;
@@ -17,26 +17,21 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class RabbitNotificationPublisher {
-
     private final AmqpTemplate amqpTemplate;
 
     public void dispatch(NotificationEvent event) {
-
         if (event.getChannels() == null || event.getChannels().isEmpty()) {
             log.warn("Skipping notification dispatch because channels list is empty. eventId={}", event.getEventId());
             return;
         }
 
+        // tách channel push riêng vào 2 queue tương ứng
         Set<Channel> externalChannels = event.getChannels().stream()
                 .filter(channel -> channel != Channel.IN_APP)
                 .collect(Collectors.toSet());
-
-        // EMAIL-PUSH
         if (!externalChannels.isEmpty()) {
             publish(event.toBuilder().channels(externalChannels).build());
         }
-
-        // IN_APP
         if (event.getChannels().contains(Channel.IN_APP)) {
             publishInApp(event.toBuilder().channels(Set.of(Channel.IN_APP)).build());
         }
@@ -60,7 +55,6 @@ public class RabbitNotificationPublisher {
                     event.getEventId(),
                     event.getEventType(),
                     exchange);
-
         } catch (AmqpException e) {
             log.error("Failed to publish event: eventId={}, error={}", event.getEventId(), e.getMessage());
             throw new BaseException(ErrorCode.MESSAGE_BROKER_ERROR);

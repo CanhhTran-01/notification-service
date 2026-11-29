@@ -13,7 +13,6 @@ import org.hibernate.annotations.UuidGenerator;
 @AllArgsConstructor
 @Builder
 public class DeadLetterEvent {
-
     @Id
     @UuidGenerator
     @Column(updatable = false, nullable = false)

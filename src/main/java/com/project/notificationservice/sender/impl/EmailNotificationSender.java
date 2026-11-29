@@ -19,25 +19,27 @@ import org.thymeleaf.spring6.SpringTemplateEngine;
 @Component
 @Slf4j
 public class EmailNotificationSender implements NotificationSender {
-
     private final NotificationTemplateRepository notificationTemplateRepository;
     private final JavaMailSender mailSender;
     private final SpringTemplateEngine stringTemplateEngine;
-
     private final String fromEmail;
 
-    // IDE báo lỗi "Could not autowire. No beans of 'JavaMailSender' type found." là sai ---> ẩn
+    // IDE báo lỗi "Could not autowire. No beans of 'JavaMailSender' type found."
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     public EmailNotificationSender(
             NotificationTemplateRepository notificationTemplateRepository,
             JavaMailSender mailSender,
             @Qualifier("stringTemplateEngine") SpringTemplateEngine stringTemplateEngine,
             @Value("${spring.mail.username}") String fromEmail) {
-
         this.notificationTemplateRepository = notificationTemplateRepository;
         this.mailSender = mailSender;
         this.stringTemplateEngine = stringTemplateEngine;
         this.fromEmail = fromEmail;
+    }
+
+    @Override
+    public Channel getChannel() {
+        return Channel.EMAIL;
     }
 
     @Override
@@ -58,28 +60,18 @@ public class EmailNotificationSender implements NotificationSender {
 
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-
             helper.setFrom(fromEmail);
             helper.setTo(notification.getRecipientContact());
             helper.setSubject(subject);
             helper.setText(htmlContent, true);
-
             mailSender.send(message);
             log.info("Email sent successfully to: {}", notification.getRecipientContact());
-
         } catch (BaseException exception) {
-
             log.error("Failed to send email with error: {}", exception.getMessage());
             throw exception;
         } catch (Exception exception) {
-
             log.error("Failed to send email to {}: {}", notification.getRecipientContact(), exception.getMessage());
             throw new BaseException(ErrorCode.EMAIL_SERVICE_ERROR);
         }
-    }
-
-    @Override
-    public Channel getChannel() {
-        return Channel.EMAIL;
     }
 }

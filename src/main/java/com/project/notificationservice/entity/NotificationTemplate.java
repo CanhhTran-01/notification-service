@@ -19,7 +19,6 @@ import org.hibernate.annotations.UuidGenerator;
 @AllArgsConstructor
 @Builder
 public class NotificationTemplate {
-
     @Id
     @UuidGenerator
     @Column(updatable = false, nullable = false)

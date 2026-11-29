@@ -18,7 +18,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class NotificationRetryScheduler {
-
     private final NotificationProcessorService notificationProcessorService;
     private final NotificationRepository notificationRepository;
     private final NotificationStatusService notificationStatusService;
@@ -27,7 +26,6 @@ public class NotificationRetryScheduler {
 
     @Scheduled(fixedDelayString = "${app.retry.scheduler-fixed-delay-ms}")
     public void retryPendingNotifications() {
-
         List<Notification> notifications =
                 notificationRepository.findByStatusAndRetryCountLessThanAndNextRetryTimeBefore(
                         NotificationStatus.PENDING, retryProperties.getMaxRetries(), LocalDateTime.now());
@@ -38,20 +36,15 @@ public class NotificationRetryScheduler {
             return;
         }
 
-        // Tìm thấy
         log.info("Retry scheduler executed: found {} pending notifications", notifications.size());
-
         for (var notification : notifications) {
-
             log.info(
                     "Retrying notification: id={}, channel={}, retryCount={}",
                     notification.getId(),
                     notification.getChannel(),
                     notification.getRetryCount());
-
             NotificationStatus oldStatus = notification.getStatus(); // PENDING
-            notificationStatusService.markAsRetrying(notification); // PENDING ---> RETRYING
-
+            notificationStatusService.markAsRetrying(notification); // PENDING --> RETRYING
             logHelper.log(
                     notification,
                     oldStatus,

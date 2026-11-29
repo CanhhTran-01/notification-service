@@ -8,16 +8,12 @@ import org.thymeleaf.templateresolver.StringTemplateResolver;
 
 @Configuration
 public class TemplateEngineConfig {
-
     @Bean(name = "stringTemplateEngine")
     public SpringTemplateEngine stringTemplateEngine() {
-
         SpringTemplateEngine engine = new SpringTemplateEngine();
         StringTemplateResolver resolver = new StringTemplateResolver();
-
         resolver.setTemplateMode(TemplateMode.HTML);
         engine.setTemplateResolver(resolver);
-
         return engine;
     }
 }

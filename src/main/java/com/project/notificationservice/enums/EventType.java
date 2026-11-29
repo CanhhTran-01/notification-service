@@ -1,7 +1,6 @@
 package com.project.notificationservice.enums;
 
 public enum EventType {
-
     // Authentication
     OTP_LOGIN,
     PASSWORD_RESET,

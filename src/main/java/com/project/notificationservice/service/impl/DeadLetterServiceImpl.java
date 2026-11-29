@@ -11,12 +11,10 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j
 public class DeadLetterServiceImpl implements DeadLetterService {
-
     private final DeadLetterEventRepository deadLetterEventRepository;
 
     @Override
     public void process(String payload, String queueName, String errorReason, int retryCount) {
-
         try {
             DeadLetterEvent event = DeadLetterEvent.builder()
                     .queueName(queueName)
@@ -24,11 +22,8 @@ public class DeadLetterServiceImpl implements DeadLetterService {
                     .errorReason(errorReason)
                     .retryCount(retryCount)
                     .build();
-
             deadLetterEventRepository.save(event);
-
             log.info("Dead letter event saved: queue={}", queueName);
-
         } catch (Exception e) {
             log.error("Failed to save dead letter event: {}", e.getMessage());
         }

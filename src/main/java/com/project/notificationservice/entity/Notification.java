@@ -20,7 +20,6 @@ import org.hibernate.type.SqlTypes;
 @AllArgsConstructor
 @Builder
 public class Notification {
-
     @Id
     @UuidGenerator
     @Column(updatable = false, nullable = false)
@@ -92,6 +91,7 @@ public class Notification {
     }
 
     public void markAsRead() {
+        if (this.isRead) return;
         this.isRead = true;
         this.readAt = LocalDateTime.now();
     }
@@ -122,16 +122,11 @@ public class Notification {
 
     public void incrementRetryAndCalculateNextTime(long baseDelaySeconds) {
         this.retryCount++;
-
         if (this.retryCount >= this.maxRetries) {
-
             this.markAsFailed("Đã đạt mức retry tối đa");
             this.nextRetryTime = null;
-
         } else {
-
-            // delay = base_delay * 2^(retryCount - 1)
-            // next_retry_time = now + delay
+            // delay = base_delay * 2^(retryCount - 1); next_retry_time = now + delay
             this.nextRetryTime =
                     LocalDateTime.now().plusSeconds((long) (baseDelaySeconds * Math.pow(2, this.retryCount - 1)));
             this.status = NotificationStatus.PENDING;
@@ -163,11 +158,7 @@ public class Notification {
         //            // recipientContact đang updatable=false trên column, cân nhắc có thể sửa lại field này không
         //            // hoặc bỏ @Column(updatable=false) nếu admin thật sự cần sửa contact
         //        }
-        if (payload != null) {
-            this.payload = payload;
-        }
-        if (errorMessage != null) {
-            this.errorMessage = errorMessage;
-        }
+        if (payload != null) this.payload = payload;
+        if (errorMessage != null) this.errorMessage = errorMessage;
     }
 }

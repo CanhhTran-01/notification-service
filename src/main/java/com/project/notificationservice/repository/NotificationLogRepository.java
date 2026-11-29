@@ -8,7 +8,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface NotificationLogRepository extends JpaRepository<NotificationLog, UUID> {
-
-    // View status change history of a notification
-    List<NotificationLog> findByNotificationIdOrderByCreatedAtAsc(UUID notificationId);
+    List<NotificationLog> findByNotificationIdOrderByCreatedAtAscIdAsc(UUID notificationId);
 }

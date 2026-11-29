@@ -13,7 +13,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface RateLimitingRepository extends JpaRepository<RateLimiting, UUID> {
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<RateLimiting> findByRecipientIdAndChannelAndEventTypeAndSource(
             String recipientId, Channel channel, EventType eventType, ServiceSource source);

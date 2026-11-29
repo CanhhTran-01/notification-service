@@ -114,7 +114,10 @@ public class NotificationProcessorServiceImpl implements NotificationProcessorSe
 
         try {
             oldStatus = notification.getStatus(); // "PROCESSING"
-            sender.send(notification);
+            // IN_APP được lưu SENT trước; sender phát SSE qua event AFTER_COMMIT để lịch sử và badge đã đọc được.
+            if (notification.getChannel() != Channel.IN_APP) {
+                sender.send(notification);
+            }
 
             notificationStatusService.markAsSent(notification); // "PROCESSING" ---> "SENT"
             logHelper.log(notification, oldStatus, notification.getStatus(), "sent successfully");

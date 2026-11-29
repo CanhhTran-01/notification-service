@@ -1,4 +1,4 @@
-package com.project.notificationservice.dto;
+package com.project.notificationservice.event;
 
 import com.project.notificationservice.enums.Channel;
 import com.project.notificationservice.enums.EventType;
@@ -9,30 +9,29 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @Builder(toBuilder = true)
+@NoArgsConstructor
+@AllArgsConstructor
 public class NotificationEvent {
-
-    // Header - send to ?
     @NotBlank
-    private String eventId; // idempotency check        - ok
+    private String eventId;
 
-    private EventType eventType; // pick template            - ok
-    private ServiceSource source; // logging/monitoring       - ok
-    private LocalDateTime timestamp; // audit log
+    private EventType eventType;
+    private ServiceSource source;
+    private LocalDateTime timestamp;
 
-    // Recipient - who ?
     @NotNull
-    private Recipient recipient;
+    private RecipientEvent recipient;
 
-    // Channel - through which channel ?
     @NotEmpty
     private Set<Channel> channels;
 
-    // Payload - message content
     @NotNull
     private Map<String, Object> payload;
 }

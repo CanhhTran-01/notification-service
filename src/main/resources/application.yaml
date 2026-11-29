@@ -1,12 +1,14 @@
 server:
-  port: 8080
+  port: 8081
 
 spring:
   application:
     name: notification-service
+  config:
+    import: "optional:file:.env[.properties]"
 
   profiles:
-    active: ${SPRING_PROFILES_ACTIVE:dev}  # mặc định dev, prod override bằng env var
+    active: ${SPRING_PROFILES_ACTIVE:dev}  # mặc định dev
 
   jpa:
     hibernate:

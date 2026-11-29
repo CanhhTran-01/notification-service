@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class SseHeartbeatScheduler {
-
     private final SseEmitterService sseEmitterService;
 
     @Scheduled(fixedRateString = "${app.sse.heartbeat-interval-ms}")
