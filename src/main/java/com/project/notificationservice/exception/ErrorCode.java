@@ -20,12 +20,13 @@ public enum ErrorCode {
     DEAD_LETTER_NOT_FOUND(2005, "Không tìm thấy dead letter", HttpStatus.NOT_FOUND),
     REQUEST_TOO_FREQUENT(2006, "Thao tác quá nhanh, vui lòng không spam!", HttpStatus.TOO_MANY_REQUESTS),
     MESSAGE_LIMIT_EXCEEDED(2007, "Vượt quá giới hạn gửi tin!", HttpStatus.TOO_MANY_REQUESTS),
-    INVALID_DEAD_LETTER_PAYLOAD(2008, "Dead letter không thể deserialize!", HttpStatus.BAD_REQUEST),
-    NOTIFICATION_DRAFT_ALREADY_EXISTS(
-            2009, "Notification draft already exists for this event and channel", HttpStatus.CONFLICT),
-    NOTIFICATION_STATUS_NOT_SCHEDULABLE(2012, "Notification status does not allow scheduling", HttpStatus.CONFLICT),
+    INVALID_DEAD_LETTER_PAYLOAD(
+            2008, "Không đọc được payload dead-letter; kiểm tra JSON và các giá trị enum", HttpStatus.BAD_REQUEST),
+    NOTIFICATION_DRAFT_ALREADY_EXISTS(2009, "Đã tồn tại thông báo với eventId và kênh này", HttpStatus.CONFLICT),
+    NOTIFICATION_STATUS_NOT_SCHEDULABLE(
+            2012, "Chỉ có thể lên lịch thông báo ở trạng thái DRAFT hoặc PENDING", HttpStatus.CONFLICT),
     NOTIFICATION_SCHEDULED_TIME_INVALID(
-            2010, "Notification scheduled time must be in the future", HttpStatus.BAD_REQUEST),
+            2010, "Thời điểm gửi phải từ hiện tại trở đi theo đồng hồ máy chủ", HttpStatus.BAD_REQUEST),
 
     // 3xxx - External Service Errors
     EMAIL_SERVICE_ERROR(3000, "Lỗi khi gửi email", HttpStatus.SERVICE_UNAVAILABLE),
