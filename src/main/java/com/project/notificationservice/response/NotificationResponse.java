@@ -8,15 +8,20 @@ import com.project.notificationservice.enums.ServiceSource;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Data;
+import lombok.Setter;
 
 @Data
 @Builder
 public class NotificationResponse {
     private UUID id;
     private EventType eventType;
+
+    @Setter(AccessLevel.NONE)
     private boolean isRead;
+
     private Map<String, Object> payload;
     private LocalDateTime sentAt;
     private LocalDateTime createdAt;
