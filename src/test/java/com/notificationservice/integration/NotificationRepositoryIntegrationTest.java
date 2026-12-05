@@ -16,7 +16,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 @DisplayName("NotificationRepository - Unique constraint Integration Test")
 public class NotificationRepositoryIntegrationTest extends BaseIntegrationTest {
-
     @Autowired
     private NotificationRepository notificationRepository;
 
@@ -60,7 +59,7 @@ public class NotificationRepositoryIntegrationTest extends BaseIntegrationTest {
                 .recipientId("user-123")
                 .recipientContact("user@example.com")
                 .channel(channel)
-                .eventType(EventType.ORDER_CONFIRMED)
+                .eventType(EventType.ADMISSION_UPDATE)
                 .status(NotificationStatus.PENDING)
                 .maxRetries(3)
                 .retryCount(0)

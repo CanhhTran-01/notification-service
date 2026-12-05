@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test;
 
 @DisplayName("Notification Entity - Domain Logic")
 public class NotificationTest {
-
     private Notification notification;
 
     @BeforeEach

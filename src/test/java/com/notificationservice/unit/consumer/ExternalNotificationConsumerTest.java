@@ -5,12 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 import com.notificationservice.consumer.ExternalNotificationConsumer;
-import com.project.notificationservice.dto.NotificationEvent;
-import com.project.notificationservice.dto.Recipient;
 import com.notificationservice.entity.Notification;
 import com.notificationservice.enums.Channel;
 import com.notificationservice.enums.EventType;
 import com.notificationservice.enums.ServiceSource;
+import com.notificationservice.event.NotificationEvent;
+import com.notificationservice.event.RecipientEvent;
 import com.notificationservice.exception.ErrorCode;
 import com.notificationservice.exception.RateLimitingException;
 import com.notificationservice.properties.RetryProperties;
@@ -32,7 +32,6 @@ import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ExternalNotificationConsumer - Unit Tests")
 public class ExternalNotificationConsumerTest {
-
     @Mock
     private NotificationProcessorService notificationProcessorService;
 
@@ -49,7 +48,7 @@ public class ExternalNotificationConsumerTest {
 
     @BeforeEach
     void setUp() {
-        Recipient recipient = Recipient.builder()
+        RecipientEvent recipient = RecipientEvent.builder()
                 .userId("user-123")
                 .email("user@example.com")
                 .deviceToken("device-token-abc")
@@ -57,11 +56,11 @@ public class ExternalNotificationConsumerTest {
 
         event = NotificationEvent.builder()
                 .eventId("event-001")
-                .eventType(EventType.ORDER_CONFIRMED)
+                .eventType(EventType.ADMISSION_UPDATE)
                 .source(ServiceSource.EDUHUB_SERVICE)
                 .recipient(recipient)
                 .channels(Set.of(Channel.EMAIL, Channel.PUSH))
-                .payload(Map.of("orderId", "ORD-123", "amount", 500000))
+                .payload(Map.of("applicationId", "APP-123", "status", "ACCEPTED"))
                 .build();
 
         lenient().when(retryProperties.getMaxRetries()).thenReturn(3);
@@ -81,7 +80,7 @@ public class ExternalNotificationConsumerTest {
                 .rateLimiting(
                         eq("user-123"),
                         any(Channel.class),
-                        eq(EventType.ORDER_CONFIRMED),
+                        eq(EventType.ADMISSION_UPDATE),
                         eq(ServiceSource.EDUHUB_SERVICE));
 
         ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
@@ -102,7 +101,7 @@ public class ExternalNotificationConsumerTest {
         assertThat(emailNoti.getRecipientContact()).isEqualTo("user@example.com");
         assertThat(emailNoti.getMaxRetries()).isEqualTo(3);
         assertThat(emailNoti.getSource()).isEqualTo(ServiceSource.EDUHUB_SERVICE);
-        assertThat(emailNoti.getEventType()).isEqualTo(EventType.ORDER_CONFIRMED);
+        assertThat(emailNoti.getEventType()).isEqualTo(EventType.ADMISSION_UPDATE);
     }
 
     // =====================================================

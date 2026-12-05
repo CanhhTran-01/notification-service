@@ -32,7 +32,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("RateLimitingServiceImpl - Unit Tests")
 public class RateLimitingServiceImplTest {
-
     @Mock
     private RateLimitingRepository rateLimitingRepository;
 
@@ -44,7 +43,7 @@ public class RateLimitingServiceImplTest {
 
     private static final String RECIPIENT_ID = "user-123";
     private static final Channel CHANNEL = Channel.EMAIL;
-    private static final EventType EVENT_TYPE = EventType.ORDER_CONFIRMED;
+    private static final EventType EVENT_TYPE = EventType.ADMISSION_UPDATE;
     private static final ServiceSource SOURCE = ServiceSource.EDUHUB_SERVICE;
 
     RateLimitProperties.ChannelLimit emailLimit = new RateLimitProperties.ChannelLimit();
@@ -98,7 +97,7 @@ public class RateLimitingServiceImplTest {
     void should_allow_and_increaseSendCount_when_withinWindowAndUnderMaxCount() {
         // given: build 3 layer
         LocalDateTime now = LocalDateTime.now();
-        RateLimiting layer1 = buildRecord(EventType.ORDER_CONFIRMED, ServiceSource.GLOBAL, now);
+        RateLimiting layer1 = buildRecord(EVENT_TYPE, ServiceSource.GLOBAL, now);
         RateLimiting layer2 = buildRecord(EventType.GLOBAL, SOURCE, now);
         RateLimiting layer3 = buildRecord(EventType.GLOBAL, ServiceSource.GLOBAL, now);
 
@@ -198,7 +197,7 @@ public class RateLimitingServiceImplTest {
         // given
         LocalDateTime now = LocalDateTime.now();
 
-        RateLimiting layer1 = buildExpiredRecord(EventType.ORDER_CONFIRMED, ServiceSource.GLOBAL, now);
+        RateLimiting layer1 = buildExpiredRecord(EVENT_TYPE, ServiceSource.GLOBAL, now);
         RateLimiting layer2 = buildExpiredRecord(EventType.GLOBAL, SOURCE, now);
         RateLimiting layer3 = buildExpiredRecord(EventType.GLOBAL, ServiceSource.GLOBAL, now);
 

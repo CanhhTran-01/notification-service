@@ -12,9 +12,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-@DisplayName("Notification Processor - Idempotency Integration Test")
+@DisplayName("NotificationRepository - Idempotency Integration Test")
 public class NotificationIdempotencyIntegrationTest extends BaseIntegrationTest {
-
     @Autowired
     private NotificationRepository notificationRepository;
 
@@ -53,7 +52,7 @@ public class NotificationIdempotencyIntegrationTest extends BaseIntegrationTest 
                 .recipientId("user-123")
                 .recipientContact("contact")
                 .channel(channel)
-                .eventType(EventType.ORDER_CONFIRMED)
+                .eventType(EventType.ADMISSION_UPDATE)
                 .status(NotificationStatus.SENT)
                 .maxRetries(3)
                 .retryCount(0)
