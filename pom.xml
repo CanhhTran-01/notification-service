@@ -8,9 +8,9 @@
         <version>3.4.13</version> <!-- nâng phiên bản, bỏ cảnh báo "transitive vulnerable dependency" -->
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.project</groupId>
-	<artifactId>notificationservice</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<groupId>com.notification</groupId>
+	<artifactId>notification-service</artifactId>
+	<version>0.0.1</version>
 	<name>notificationservice</name>
 	<description>Personal Project</description>
 	<url/>
