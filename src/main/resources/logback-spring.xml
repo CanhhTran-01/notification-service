@@ -1,68 +1,78 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
-    <!-- Định nghĩa đường dẫn và tên file log -->
-    <property name="ERROR_LOG_DIR" value="D:/A_My Work Space/spring-app-logs/notification-service/error"/>
-    <property name="INFO_LOG_DIR" value="D:/A_My Work Space/spring-app-logs/notification-service/info"/>
+    <!-- ==================== PROPERTIES ==================== -->
+    <property name="LOG_DIR" value="${APP_LOG_DIR:-D:/Workspace/spring-app/app-runner/notification-service}"/>
+    <property name="ERROR_LOG_DIR" value="${LOG_DIR}/error"/>
+    <property name="INFO_LOG_DIR" value="${LOG_DIR}/info"/>
     <property name="LOG_FILE_NAME" value="app"/>
-    <property name="CONSOLE_LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"/>
+    <property name="LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"/>
 
-    <!-- Appender: Ghi ra Console -->
+    <!-- ==================== CONSOLE ==================== -->
     <appender name="Console" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n%n</pattern>
+            <charset>UTF-8</charset>
+            <pattern>${LOG_PATTERN}</pattern>
         </encoder>
     </appender>
 
-    <!-- Appender: Ghi ra File cho log WARN, ERROR -->
-    <appender name="RollingFile" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <!-- file ở đâu + ghi ntn ? -->
+    <!-- ==================== WARN & ERROR LOG ==================== -->
+    <appender name="ErrorRollingFile" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${ERROR_LOG_DIR}/${LOG_FILE_NAME}-error.log</file>
+        <!-- Chỉ ghi log WARN và ERROR -->
         <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
             <level>WARN</level>
         </filter>
         <encoder>
-            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n%n</pattern>
+            <charset>UTF-8</charset>
+            <pattern>${LOG_PATTERN}</pattern>
         </encoder>
-
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <fileNamePattern> <!-- nén thành .zip/.gz và lưu theo ngày -->
-                ${ERROR_LOG_DIR}/archived/${LOG_FILE_NAME}-error-%d{yyyy-MM-dd}-%i.log.gz
-            </fileNamePattern>
-            <maxFileSize>10MB</maxFileSize> <!-- tối đa 10MB một file -->
-            <maxHistory>30</maxHistory> <!-- giữ lại log tối đa 30 ngày tuổi -->
-            <totalSizeCap>1GB</totalSizeCap> <!-- tối đa 1GB tổng dung lượng toàn bộ file log -->
+            <fileNamePattern>${ERROR_LOG_DIR}/archived/${LOG_FILE_NAME}-error-%d{yyyy-MM-dd}-%i.log.gz</fileNamePattern>
+            <!-- Ngưỡng dung lượng mỗi file -->
+            <maxFileSize>10MB</maxFileSize>
+            <!-- Lưu trữ tối đa 30 ngày -->
+            <maxHistory>30</maxHistory>
+            <!-- Giới hạn tổng dung lượng log lưu trữ -->
+            <totalSizeCap>1GB</totalSizeCap>
+            <!-- Dọn dẹp log cũ khi khởi động -->
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
         </rollingPolicy>
     </appender>
 
-    <!-- Appender: Ghi ra File cho log INFO -->
+    <!-- ==================== INFO LOG ==================== -->
     <appender name="InfoRollingFile" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${INFO_LOG_DIR}/${LOG_FILE_NAME}-info.log</file>
+        <!-- Chỉ ghi log INFO -->
         <filter class="ch.qos.logback.classic.filter.LevelFilter">
             <level>INFO</level>
             <onMatch>ACCEPT</onMatch>
             <onMismatch>DENY</onMismatch>
         </filter>
         <encoder>
-            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n%n</pattern>
+            <charset>UTF-8</charset>
+            <pattern>${LOG_PATTERN}</pattern>
         </encoder>
-
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <fileNamePattern>
-                ${INFO_LOG_DIR}/archived/${LOG_FILE_NAME}-info-%d{yyyy-MM-dd}-%i.log.gz
-            </fileNamePattern>
+            <fileNamePattern>${INFO_LOG_DIR}/archived/${LOG_FILE_NAME}-info-%d{yyyy-MM-dd}-%i.log.gz</fileNamePattern>
+            <!-- Ngưỡng dung lượng mỗi file -->
             <maxFileSize>10MB</maxFileSize>
+            <!-- Lưu trữ tối đa 15 ngày -->
             <maxHistory>15</maxHistory>
+            <!-- Giới hạn tổng dung lượng log lưu trữ -->
             <totalSizeCap>500MB</totalSizeCap>
+            <!-- Dọn dẹp log cũ khi khởi động -->
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
         </rollingPolicy>
     </appender>
 
-    <!-- Root Logger: mức INFO chung và phân phối log đến Console, File lỗi/cảnh báo, và File Info riêng -->
+    <!-- Hạn chế log thông số connection pooling của Hibernate -->
+    <logger name="org.hibernate.orm.connections.pooling" level="WARN"/>
+
+    <!-- ==================== ROOT LOGGER ==================== -->
     <root level="INFO">
         <appender-ref ref="Console"/>
-        <appender-ref ref="RollingFile"/>
+        <appender-ref ref="ErrorRollingFile"/>
         <appender-ref ref="InfoRollingFile"/>
     </root>
-
-    <!-- Tắt log thông số pooling rườm rà của Hibernate -->
-    <logger name="org.hibernate.orm.connections.pooling" level="WARN" />
 </configuration>
