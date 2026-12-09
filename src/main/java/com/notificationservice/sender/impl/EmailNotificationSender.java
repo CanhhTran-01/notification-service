@@ -2,14 +2,15 @@ package com.notificationservice.sender.impl;
 
 import com.notificationservice.entity.Notification;
 import com.notificationservice.enums.Channel;
+import com.notificationservice.enums.EventType;
 import com.notificationservice.exception.BaseException;
 import com.notificationservice.exception.ErrorCode;
-import com.notificationservice.repository.NotificationTemplateRepository;
 import com.notificationservice.sender.NotificationSender;
 import jakarta.mail.internet.MimeMessage;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.mail.MailProperties;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
@@ -17,25 +18,12 @@ import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 
 @Component
+@RequiredArgsConstructor
 @Slf4j
 public class EmailNotificationSender implements NotificationSender {
-    private final NotificationTemplateRepository notificationTemplateRepository;
     private final JavaMailSender mailSender;
-    private final SpringTemplateEngine stringTemplateEngine;
-    private final String fromEmail;
-
-    // IDE báo lỗi "Could not autowire. No beans of 'JavaMailSender' type found."
-    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    public EmailNotificationSender(
-            NotificationTemplateRepository notificationTemplateRepository,
-            JavaMailSender mailSender,
-            @Qualifier("stringTemplateEngine") SpringTemplateEngine stringTemplateEngine,
-            @Value("${spring.mail.username}") String fromEmail) {
-        this.notificationTemplateRepository = notificationTemplateRepository;
-        this.mailSender = mailSender;
-        this.stringTemplateEngine = stringTemplateEngine;
-        this.fromEmail = fromEmail;
-    }
+    private final SpringTemplateEngine emailTemplateEngine;
+    private final MailProperties mailProperties;
 
     @Override
     public Channel getChannel() {
@@ -45,22 +33,36 @@ public class EmailNotificationSender implements NotificationSender {
     @Override
     public void send(Notification notification) {
         try {
-            // tìm template tương ứng với eventType trong notification_entity (== template_code trong template_entity)
-            var template = notificationTemplateRepository
-                    .findByTemplateCodeAndChannelAndIsActiveTrue(notification.getEventType(), notification.getChannel())
-                    .orElseThrow(() -> new BaseException(ErrorCode.TEMPLATE_NOT_FOUND));
+            EventType eventType = notification.getEventType();
+            String templateName =
+                    switch (eventType) {
+                        case WELCOME -> "welcome";
+                        case PASSWORD_RESET -> "reset-password";
+                        case ACADEMIC_WARNING -> "academic-warning";
+                        default -> "notification";
+                    };
+            String subjectTemplate = "subjects/" + templateName + ".txt";
+            String bodyTemplate = "email/" + templateName + ".html";
+            if (!new ClassPathResource("templates/" + subjectTemplate).exists()
+                    || !new ClassPathResource("templates/" + bodyTemplate).exists()) {
+                throw new BaseException(ErrorCode.TEMPLATE_NOT_FOUND);
+            }
 
-            // tạo thymeleaf object
             Context context = new Context();
-            context.setVariables(notification.getPayload()); // set payload vào
-
-            // lấy subject + map variable tương ứng từ context
-            String subject = stringTemplateEngine.process(template.getSubjectTemplate(), context);
-            String htmlContent = stringTemplateEngine.process(template.getBodyTemplate(), context);
+            context.setVariables(notification.getPayload());
+            context.setVariable("emailEventType", eventType.name());
+            context.removeVariable("emailBodyFragment");
+            String subject = emailTemplateEngine
+                    .process(subjectTemplate, context)
+                    .strip()
+                    .replace('\r', ' ')
+                    .replace('\n', ' ');
+            context.setVariable("emailSubject", subject);
+            String htmlContent = emailTemplateEngine.process(bodyTemplate, context);
 
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail);
+            helper.setFrom(mailProperties.getUsername());
             helper.setTo(notification.getRecipientContact());
             helper.setSubject(subject);
             helper.setText(htmlContent, true);

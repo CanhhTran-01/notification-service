@@ -1,48 +1,172 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(emailBodyFragment)">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${subject}">Notification</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${emailSubject}">Thông báo</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f4f4f4; font-family: Arial, sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0">
+<body style="margin: 0; padding: 0; background-color: #eff4fa;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eff4fa">
     <tr>
-        <td align="center" style="padding: 20px;">
-            <!-- Container -->
-            <table width="600" cellpadding="0" cellspacing="0"
-                   style="background-color: #ffffff; border-radius: 8px;
-                              box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                <!-- Header -->
+        <td align="center" style="padding: 28px 12px;">
+            <!--[if mso]>
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0"><tr><td>
+            <![endif]-->
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff"
+                   style="max-width: 600px; border: 1px solid #dbe4f0; border-radius: 12px;">
+                <tr th:replace="~{fragments/header.html :: header}"></tr>
                 <tr>
-                    <td style="background-color: #4A90E2; padding: 24px;
-                                   border-radius: 8px 8px 0 0;">
-                        <h1 style="margin: 0; color: #ffffff; font-size: 20px;">
-                            Notification Service
+                    <td style="padding: 28px; color: #334155; font: 16px/26px Arial, sans-serif;">
+                        <h1 th:text="${emailSubject}"
+                            style="margin: 0 0 20px; color: #172554; font: bold 26px/34px Arial, sans-serif; overflow-wrap: anywhere;">
+                            Thông báo
                         </h1>
+                        <th:block th:if="${emailBodyFragment != null}">
+                            <th:block th:replace="${emailBodyFragment}"></th:block>
+                        </th:block>
+                        <th:block th:unless="${emailBodyFragment != null}">
+                            <th:block th:replace="~{::notificationContent}"></th:block>
+                        </th:block>
                     </td>
                 </tr>
-                <!-- Body -->
-                <tr>
-                    <td style="padding: 32px 24px;">
-                        <h2 style="margin: 0 0 16px; color: #333333; font-size: 18px;"
-                            th:text="${title}">Tiêu đề</h2>
-                        <p style="margin: 0; color: #666666; font-size: 14px;
-                                      line-height: 1.6;"
-                           th:text="${content}">Nội dung thông báo</p>
-                    </td>
-                </tr>
-                <!-- Footer -->
-                <tr>
-                    <td style="padding: 16px 24px; border-top: 1px solid #eeeeee;">
-                        <p style="margin: 0; color: #999999; font-size: 12px;">
-                            Email này được gửi tự động, vui lòng không reply.
-                        </p>
-                    </td>
-                </tr>
+                <tr th:replace="~{fragments/footer.html :: footer}"></tr>
             </table>
+            <!--[if mso]>
+            </td></tr></table>
+            <![endif]-->
         </td>
     </tr>
 </table>
+<th:block th:remove="all">
+<th:block th:fragment="notificationContent" th:switch="${emailEventType}">
+    <th:block th:case="'ACCOUNT_DELETED'">
+        <th:block th:replace="~{email/notification.html :: greeting}"></th:block>
+        <p style="margin: 0 0 12px;">Yêu cầu xóa tài khoản của bạn đã được hoàn tất.</p>
+        <th:block th:replace="~{email/notification.html :: message}"></th:block>
+    </th:block>
+    <th:block th:case="'ACCOUNT_LOCKED'">
+        <th:block th:replace="~{email/notification.html :: greeting}"></th:block>
+        <p style="margin: 0 0 12px;">Tài khoản của bạn tạm thời bị khóa.</p>
+        <p th:if="${!#strings.isEmpty(lockReason)}" style="margin: 0;">
+            Lý do khóa tài khoản: <strong th:text="${lockReason}"></strong>
+        </p>
+    </th:block>
+    <th:block th:case="'ACCOUNT_UNLOCKED'">
+        <th:block th:replace="~{email/notification.html :: greeting}"></th:block>
+        <p style="margin: 0;">Tài khoản của bạn đã được mở khóa. Bạn có thể đăng nhập trở lại.</p>
+    </th:block>
+    <th:block th:case="'ADMISSION_UPDATE'">
+        <th:block th:replace="~{email/notification.html :: greeting}"></th:block>
+        <p style="margin: 0 0 12px;">Hồ sơ tuyển sinh của bạn vừa được cập nhật.</p>
+        <p th:if="${!#strings.isEmpty(admissionStatus)}" style="margin: 0 0 12px;">
+            Trạng thái hồ sơ: <strong th:text="${admissionStatus}"></strong>
+        </p>
+        <th:block th:replace="~{email/notification.html :: message}"></th:block>
+    </th:block>
+    <th:block th:case="'COURSE_REGISTRATION_OPEN'">
+        <th:block th:replace="~{email/notification.html :: greeting}"></th:block>
+        <p style="margin: 0 0 12px;">
+            Cổng đăng ký học phần đã mở<span th:if="${!#strings.isEmpty(semester)}"> cho
+                <strong th:text="${semester}"></strong></span>.
+        </p>
+        <th:block th:replace="~{email/notification.html :: message}"></th:block>
+    </th:block>
+    <th:block th:case="'EMAIL_VERIFICATION'">
+        <th:block th:replace="~{email/notification.html :: greeting}"></th:block>
+        <p style="margin: 0 0 12px;">Hãy dùng mã hoặc liên kết bên dưới để xác minh địa chỉ email của bạn.</p>
+        <th:block th:replace="~{email/notification.html :: codePanel('Mã xác minh', ${code})}"></th:block>
+        <th:block th:replace="~{email/notification.html :: action(${verificationUrl}, 'Xác minh email')}"></th:block>
+    </th:block>
+    <th:block th:case="'EXAM_SCORE_UPDATED'">
+        <th:block th:replace="~{email/notification.html :: greeting}"></th:block>
+        <p style="margin: 0 0 12px;">
+            Điểm thi<span th:if="${!#strings.isEmpty(courseName)}"> môn
+                <strong th:text="${courseName}"></strong></span> của bạn vừa được cập nhật.
+        </p>
+        <p th:if="${score != null}" style="margin: 0 0 12px;">Điểm thi: <strong th:text="${score}"></strong></p>
+        <th:block th:replace="~{email/notification.html :: message}"></th:block>
+    </th:block>
+    <th:block th:case="'GLOBAL'">
+        <th:block th:replace="~{email/notification.html :: greeting}"></th:block>
+        <th:block th:replace="~{email/notification.html :: message}"></th:block>
+    </th:block>
+    <th:block th:case="'MAINTENANCE_NOTICE'">
+        <p style="margin: 0 0 12px;">Hệ thống dự kiến bảo trì theo lịch sau.</p>
+        <p th:if="${!#strings.isEmpty(maintenanceStart)}" style="margin: 0 0 4px;">
+            Bắt đầu: <strong th:text="${maintenanceStart}"></strong>
+        </p>
+        <p th:if="${!#strings.isEmpty(maintenanceEnd)}" style="margin: 0 0 12px;">
+            Kết thúc: <strong th:text="${maintenanceEnd}"></strong>
+        </p>
+        <th:block th:replace="~{email/notification.html :: message}"></th:block>
+    </th:block>
+    <th:block th:case="'NEW_DEVICE_LOGIN'">
+        <th:block th:replace="~{email/notification.html :: greeting}"></th:block>
+        <p style="margin: 0 0 12px;">Tài khoản của bạn vừa được đăng nhập từ một thiết bị mới.</p>
+        <p th:if="${!#strings.isEmpty(deviceName)}" style="margin: 0 0 4px;">
+            Thiết bị: <strong th:text="${deviceName}"></strong>
+        </p>
+        <p th:if="${!#strings.isEmpty(ipAddress)}" style="margin: 0 0 12px;">
+            Địa chỉ IP: <strong th:text="${ipAddress}"></strong>
+        </p>
+        <p style="margin: 0;">Nếu bạn không thực hiện lần đăng nhập này, hãy đổi mật khẩu.</p>
+    </th:block>
+    <th:block th:case="'OTP'">
+        <th:block th:replace="~{email/notification.html :: codePanel('Mã OTP', ${otp})}"></th:block>
+        <p style="margin: 0;">Mã có hiệu lực trong 5 phút. Vui lòng không chia sẻ mã này.</p>
+    </th:block>
+    <th:block th:case="'PASSWORD_CHANGED'">
+        <th:block th:replace="~{email/notification.html :: greeting}"></th:block>
+        <p style="margin: 0 0 12px;">Mật khẩu tài khoản của bạn đã được thay đổi.</p>
+        <th:block th:replace="~{email/notification.html :: message}"></th:block>
+    </th:block>
+    <th:block th:case="'SYSTEM_ANNOUNCEMENT'">
+        <th:block th:replace="~{email/notification.html :: greeting}"></th:block>
+        <th:block th:replace="~{email/notification.html :: message}"></th:block>
+    </th:block>
+</th:block>
+
+<p th:fragment="greeting" style="margin: 0 0 12px;"
+   th:text="${#strings.isEmpty(name) ? 'Xin chào,' : 'Xin chào ' + name + ','}">Xin chào,</p>
+
+<p th:fragment="message" th:if="${!#strings.isEmpty(message)}" th:text="${message}"
+   style="margin: 0 0 12px; white-space: pre-line; overflow-wrap: anywhere;"></p>
+
+<table th:fragment="codePanel(label, value)" th:if="${!#strings.isEmpty(value)}"
+       role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 16px;">
+    <tr>
+        <td bgcolor="#eff6ff" style="padding: 14px 16px; border: 1px solid #bfdbfe; border-radius: 8px;">
+            <p th:text="${label}" style="margin: 0 0 4px; color: #1e40af; font: bold 13px/20px Arial, sans-serif;">
+                Mã xác thực
+            </p>
+            <p th:text="${value}"
+               style="margin: 0; color: #172554; font: bold 24px/32px Consolas, 'Courier New', monospace; letter-spacing: 2px; overflow-wrap: anywhere;">
+            </p>
+        </td>
+    </tr>
+</table>
+
+<th:block th:fragment="action(url, label)" th:if="${!#strings.isEmpty(url)}"
+          th:with="lowercaseUrl=${#strings.toLowerCase(url)},
+                   isWebUrl=${#strings.startsWith(lowercaseUrl, 'https://') or #strings.startsWith(lowercaseUrl, 'http://')}">
+    <table th:if="${isWebUrl}" role="presentation" cellpadding="0" cellspacing="0" style="margin: 0 0 12px;">
+        <tr>
+            <td bgcolor="#1d4ed8" style="border-radius: 8px;">
+                <a th:href="${url}" th:text="${label}"
+                   style="display: inline-block; padding: 11px 18px; border: 1px solid #1d4ed8; border-radius: 8px; color: #ffffff; font: bold 15px/22px Arial, sans-serif; text-decoration: none;">
+                    Mở liên kết
+                </a>
+            </td>
+        </tr>
+    </table>
+    <p style="margin: 0 0 16px; color: #475569; font-size: 13px; line-height: 20px;">
+        <th:block th:if="${isWebUrl}">
+            Nếu nút không hoạt động, hãy sao chép liên kết sau vào trình duyệt.<br>
+            <a th:href="${url}" th:text="${url}" style="color: #1d4ed8; word-break: break-all;"></a>
+        </th:block>
+        <span th:unless="${isWebUrl}" th:text="${url}" style="word-break: break-all;"></span>
+    </p>
+</th:block>
+</th:block>
 </body>
 </html>
