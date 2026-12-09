@@ -13,7 +13,7 @@ import com.notificationservice.exception.ErrorCode;
 import com.notificationservice.exception.RateLimitingException;
 import com.notificationservice.properties.RateLimitProperties;
 import com.notificationservice.repository.RateLimitingRepository;
-import com.notificationservice.service.impl.RateLimitingServiceImpl;
+import com.notificationservice.service.RateLimitingService;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
@@ -30,8 +30,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("RateLimitingServiceImpl - Unit Tests")
-public class RateLimitingServiceImplTest {
+@DisplayName("RateLimitingService - Unit Tests")
+public class RateLimitingServiceTest {
     @Mock
     private RateLimitingRepository rateLimitingRepository;
 
@@ -39,7 +39,7 @@ public class RateLimitingServiceImplTest {
     private RateLimitProperties rateLimitProperties;
 
     @InjectMocks
-    private RateLimitingServiceImpl rateLimitingService;
+    private RateLimitingService rateLimitingService;
 
     private static final String RECIPIENT_ID = "user-123";
     private static final Channel CHANNEL = Channel.EMAIL;

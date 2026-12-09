@@ -1,5 +1,29 @@
 package com.notificationservice.service;
 
-public interface DeadLetterService {
-    void process(String payload, String queueName, String errorReason, int retryCount);
+import com.notificationservice.entity.DeadLetterEvent;
+import com.notificationservice.repository.DeadLetterEventRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class DeadLetterService {
+    private final DeadLetterEventRepository deadLetterEventRepository;
+
+    public void process(String payload, String queueName, String errorReason, int retryCount) {
+        try {
+            DeadLetterEvent event = DeadLetterEvent.builder()
+                    .queueName(queueName)
+                    .payload(payload)
+                    .errorReason(errorReason)
+                    .retryCount(retryCount)
+                    .build();
+            deadLetterEventRepository.save(event);
+            log.info("Dead letter event saved: queue={}", queueName);
+        } catch (Exception e) {
+            log.error("Failed to save dead letter event: {}", e.getMessage());
+        }
+    }
 }

@@ -18,7 +18,7 @@ import com.notificationservice.exception.BaseException;
 import com.notificationservice.exception.ErrorCode;
 import com.notificationservice.repository.NotificationRepository;
 import com.notificationservice.response.NotificationResponse;
-import com.notificationservice.service.impl.UserNotificationServiceImpl;
+import com.notificationservice.service.UserNotificationService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -41,13 +41,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("UserNotificationServiceImpl - Unit Tests")
-public class UserNotificationServiceImplTest {
+@DisplayName("UserNotificationService - Unit Tests")
+public class UserNotificationServiceTest {
     @Mock
     private NotificationRepository notificationRepository;
 
     @InjectMocks
-    private UserNotificationServiceImpl userNotificationService;
+    private UserNotificationService userNotificationService;
 
     private static final String RECIPIENT_ID = "user-123";
     private static final UUID NOTIFICATION_ID = UUID.randomUUID();
