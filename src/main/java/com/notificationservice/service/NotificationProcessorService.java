@@ -6,33 +6,22 @@ import com.notificationservice.enums.NotificationStatus;
 import com.notificationservice.helper.NotificationLogHelper;
 import com.notificationservice.repository.NotificationRepository;
 import com.notificationservice.sender.NotificationSender;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
+import com.notificationservice.sender.NotificationSenderRegistry;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 @Slf4j
 public class NotificationProcessorService {
-    private final Map<Channel, NotificationSender> senderMap;
+    private final NotificationSenderRegistry senderRegistry;
     private final NotificationRepository notificationRepository;
     private final NotificationLogHelper logHelper;
     private final NotificationStatusService notificationStatusService;
 
-    public NotificationProcessorService(
-            List<NotificationSender> senders,
-            NotificationRepository notificationRepository,
-            NotificationLogHelper logHelper,
-            NotificationStatusService notificationStatusService) {
-
-        this.senderMap = senders.stream().collect(Collectors.toMap(NotificationSender::getChannel, sender -> sender));
-        this.notificationRepository = notificationRepository;
-        this.notificationStatusService = notificationStatusService;
-        this.logHelper = logHelper;
-    }
-
+    /** Điều phối thông báo theo kênh: IN_APP được gửi trực tiếp, mọi kênh khác đều đi qua nhà cung cấp bên ngoài.*/
     public void process(Notification notification) {
         if (notification.getChannel() == Channel.IN_APP) sendInApp(notification);
         else sendExternal(notification);
@@ -50,7 +39,6 @@ public class NotificationProcessorService {
     }
 
     private void processSending(Notification notification) {
-
         // checking gateway 1: idempotency checking
         if (notification.getId() == null) {
             // CHƯA CÓ ID: message lần đầu được gửi đi, cần idempotency checking
@@ -62,20 +50,17 @@ public class NotificationProcessorService {
                         notification.getChannel());
                 return;
             }
-
         } else {
             // ĐÃ CÓ ID: là tiến trình Retry lấy từ DB lên, bỏ qua idempotency checking
             log.info("Processing retry for notification ID: [{}]", notification.getId());
         }
 
         // checking gateway 2: channel checking
-        NotificationSender sender = senderMap.get(notification.getChannel());
+        NotificationSender sender = senderRegistry.findByChannel(notification.getChannel());
         if (sender == null) {
             NotificationStatus oldStatus = notification.getStatus(); // thường là "PENDNG"
-
             notificationStatusService.handleBusinessFailure(
                     notification, "Unsupported channel: " + notification.getChannel());
-
             // Business Log tạo Audit Trail cho Admin
             logHelper.log(
                     notification,
@@ -88,10 +73,8 @@ public class NotificationProcessorService {
         // checking gateway 3: recipient_contact checking
         if (notification.getRecipientContact() == null) {
             NotificationStatus oldStatus = notification.getStatus(); // thường là "PENDNG"
-
             notificationStatusService.handleBusinessFailure(
                     notification, "Missing contact info for channel: " + notification.getChannel());
-
             // Business Log tạo Audit Trail cho Admin
             logHelper.log(
                     notification,
@@ -103,23 +86,18 @@ public class NotificationProcessorService {
 
         // vượt qua hết 3 cổng checking, bắt đầu chuỗi xử lý
         NotificationStatus oldStatus = notification.getStatus(); // "PENDING"
-
         notificationStatusService.markAsProcessing(notification); // "PENDING" ---> "PROCESSING"
         logHelper.log(notification, oldStatus, notification.getStatus(), "processing started");
-
         try {
             oldStatus = notification.getStatus(); // "PROCESSING"
             // IN_APP được lưu SENT trước; sender phát SSE qua event AFTER_COMMIT để lịch sử và badge đã đọc được.
-            if (notification.getChannel() != Channel.IN_APP) {
-                sender.send(notification);
-            }
+            if (notification.getChannel() != Channel.IN_APP) sender.send(notification);
 
             notificationStatusService.markAsSent(notification); // "PROCESSING" ---> "SENT"
             logHelper.log(notification, oldStatus, notification.getStatus(), "sent successfully");
 
         } catch (Exception exception) {
             oldStatus = notification.getStatus(); // "PROCESSING"
-
             notificationStatusService.markAsRetryOrFailed(notification, exception); // "RETRYING" or "FALED"
             logHelper.log(notification, oldStatus, notification.getStatus(), exception.getMessage());
         }
